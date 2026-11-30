@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Una rosa para ti</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030104;color:#fbe4ec}body{font-family:Georgia,serif}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.message{position:absolute;bottom:clamp(38px,8vh,90px);left:50%;width:min(90%,650px);transform:translateX(-50%);text-align:center;pointer-events:none}.message p{font-size:clamp(16px,2.4vw,24px);font-style:italic;line-height:1.5;margin:0;text-shadow:0 0 18px #ed367b80;opacity:0;animation:appear 2s 3s forwards}.message small{display:block;margin-top:10px;font:10px system-ui;letter-spacing:.25em;color:#a06b81;opacity:0;animation:appear 2s 4s forwards}.controls{position:absolute;right:14px;top:14px;display:flex;gap:8px}button{cursor:pointer;border:1px solid #ffffff24;background:#ffffff08;color:#eac4d4;border-radius:50%;width:39px;height:39px;display:grid;place-items:center;font-size:17px}button:hover,button:focus-visible{background:#ffffff20}button:focus-visible{outline:2px solid #ff74ac}@keyframes appear{to{opacity:1}}@media(prefers-reduced-motion:reduce){.message p,.message small{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Rosa luminosa de partículas que florece"></canvas>
+<div class="message"><p>Hay cosas que no se pueden explicar con palabras, pero sí programar con el corazón.</p><small>UNA ROSA PARA TI</small></div>
+<div class="controls"><button id="replay" aria-label="Volver a florecer" title="Volver a florecer">↻</button><button id="pause" aria-label="Pausar animación" title="Pausar animación">Ⅱ</button></div>
+<script>
+'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a), mix=(a,b,t)=>a+(b-a)*t, smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+let W,H,S,OX,OY,dpr;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);S=Math.min(W/465,H/690);OX=W/2;OY=H*.46}addEventListener('resize',resize);resize();
+// Cada partícula tiene una posición estable en una superficie tridimensional.
+const petals=[], greens=[], stars=[];
+const pink=['#7b062b','#ac0c39','#e61949','#ff285f','#ff538a','#ff91bb','#ffd3e7','#fff0db'];
+const green=['#074d35','#0a7a49','#15ad66','#28e88c','#a3ffd2'];
+const glyphs=['0','1','+','·','*','∗','x','<','>','{','}'];
+function mote(u,v,angle,ring){return {u,v,angle,ring,seed:rand(0,TAU),j:rand(-1,1),size:rand(.55,1.7),shine:Math.random(),glyph:Math.random()<.034?glyphs[Math.floor(rand(0,glyphs.length))]:null}}
+// Capas concéntricas, de los pétalos exteriores al corazón de la rosa.
+const rings=[{n:8,r:155,h:35,w:78,base:-27,offset:.05},{n:7,r:124,h:61,w:64,base:-15,offset:.40},{n:6,r:88,h:82,w:48,base:-6,offset:.05},{n:5,r:54,h:94,w:31,base:1,offset:.6},{n:3,r:27,h:92,w:19,base:8,offset:.1}];
+rings.forEach((r,k)=>{for(let i=0;i<r.n;i++){const a=TAU*i/r.n+r.offset+rand(-.07,.07);const count=[390,350,300,235,175][k];for(let j=0;j<count;j++){let u=Math.pow(Math.random(),.62),v=rand(-1,1);if(j%6===0)v=(j%2?1:-1)*rand(.9,1);if(j%11===0)u=rand(.95,1);petals.push(mote(u,v,a,k))}}});
+function stemX(y){return 8+13*Math.sin((y+245)/310*2.8)-10*Math.sin((y+245)/340*5.1)}
+for(let i=0;i<950;i++){let y=rand(-250,108),a=rand(0,TAU),r=rand(1.5,5.1);greens.push({x:stemX(y)+r*Math.cos(a),y,z:r*Math.sin(a),c:Math.floor(rand(0,5)),s:rand(.55,1.4),p:rand(0,TAU)})}
+// Hojas lanceoladas con nervadura central y borde dentado.
+function leaf(y0,side,len,tilt,z0){for(let i=0;i<580;i++){let t=Math.random(),v=rand(-1,1);if(i%7===0)v=0;if(i%9===0)v=Math.sign(v)*.97;let width=Math.pow(Math.sin(Math.PI*t),.85)*25*(.93+.07*Math.cos(t*75));let x=stemX(y0)+side*(len*t+v*width*.42),y=y0+tilt*t+v*width,z=z0*t+Math.sin(Math.PI*t)*12*(1-v*v);greens.push({x,y,z,c:v===0?4:Math.floor(rand(0,4)),s:rand(.5,1.45),p:rand(0,TAU)})}}
+leaf(-140,-1,94,36,14);leaf(-100,1,112,59,-7);leaf(-45,-1,90,62,-17);leaf(-3,1,92,61,4);
+// Sépalos bajo la flor.
+for(let k=0;k<5;k++){let a=k*TAU/5;for(let j=0;j<130;j++){let t=Math.random(),v=rand(-1,1),r=10+48*t,w=9*Math.sin(Math.PI*t)*v;greens.push({x:stemX(108)+Math.cos(a)*r-Math.sin(a)*w,y:102+29*t,z:Math.sin(a)*r+Math.cos(a)*w,c:Math.floor(rand(0,4)),s:rand(.5,1.25),p:rand(0,TAU)})}}
+for(let i=0;i<155;i++)stars.push({x:Math.random(),y:Math.random(),p:rand(0,TAU),s:rand(.35,1.5),speed:rand(.003,.014)});
+const E=.48,ce=Math.cos(E),se=Math.sin(E);
+function project(x,y,z){const yy=y*ce-z*se,zz=y*se+z*ce,p=640/(640-zz*.55);return [OX+x*S*p,OY-yy*S*p,zz,p]}
+let elapsed=0,last=performance.now(),paused=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){elapsed=5;paused=true;document.getElementById('pause').textContent='▶'}
+function draw(now){let dt=Math.min((now-last)/1000,.05);last=now;if(!paused)elapsed+=dt;const t=elapsed;
+const cycle=t%13;let bloom=smooth((cycle-.55)/3.1)*(1-smooth((cycle-9.4)/3.1));const sway=Math.sin(t*.6)*.055,rot=.18+Math.sin(t*.30)*.24;
+ctx.globalAlpha=1;ctx.fillStyle='#030104';ctx.fillRect(0,0,W,H);
+const haze=ctx.createRadialGradient(OX,OY-115*S,0,OX,OY-115*S,220*S);haze.addColorStop(0,`rgba(105,3,40,${.10+.13*bloom})`);haze.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=haze;ctx.fillRect(0,0,W,H);
+for(const a of stars){let alpha=.07+.4*Math.pow(.5+.5*Math.sin(t*1.3+a.p),4);ctx.globalAlpha=alpha;ctx.fillStyle=a.p>4?'#ff99bf':'#dce8de';let x=a.x*W,y=((a.y-t*a.speed)%1+1)%1*H;ctx.fillRect(x,y,a.s,a.s)}
+ctx.globalCompositeOperation='lighter';
+for(const g of greens){const [x,y,z,p]=project(g.x+Math.sin((g.y+250)/350)*sway*65,g.y,g.z);ctx.fillStyle=green[g.c];ctx.globalAlpha=.32+.43*(.5+.5*Math.sin(t*2.4+g.p));let s=Math.max(.55,g.s*S*p);ctx.fillRect(x,y,s,s)}
+const dots=[];
+for(const m of petals){const r=rings[m.ring],u=m.u,v=m.v,a=m.angle+rot+u*.21*(1-bloom);const b=smooth(bloom*1.15-m.ring*.035);const wav=Math.sin(v*8+a*4)*u*u*4+Math.sin(u*14+v*5)*2;const radial=mix((10+r.r*.23)*Math.sin(u*2.35)+6*u,r.r*(.10+.90*Math.pow(u,1.04)),b);
+const width=mix(.46,1,b)*r.w*(.14*u+.86*Math.pow(Math.sin(Math.PI*u*.85),.82))*(1-.10*u);
+const arc=mix(115+8*m.ring,r.h,b);const y=118+r.base+arc*Math.sin(u*1.47)+mix(0,-26,b)*u*u+(v*v)*mix(6,24,b)*u+wav;
+const rr=radial-(v*v)*width*.25*u;const tangent=v*width;
+let x=stemX(108)+Math.cos(a)*rr-Math.sin(a)*tangent+sway*62,z=Math.sin(a)*rr+Math.cos(a)*tangent;const q=project(x+m.j*1.1,y+m.j*1.1,z);
+let c=Math.min(7,Math.max(0,Math.floor((m.ring*.79)+(m.shine*3.6)+(Math.abs(v)>.91?1:0))));if(m.shine>.987)c=7;dots.push({q,c,m});}
+// Painter's algorithm: pétalos posteriores antes de los que están delante.
+dots.sort((a,b)=>a.q[2]-b.q[2]);
+for(const {q,c,m} of dots){let [x,y,z,p]=q;const pulse=.5+.5*Math.sin(t*3.4+m.seed);ctx.fillStyle=pink[c];ctx.globalAlpha=(.25+.46*pulse)*(c<2?.82:1);let s=Math.max(.6,m.size*S*p);if(m.glyph&&S>.64){ctx.font=`${Math.max(5,4.7*S*p)}px monospace`;ctx.fillText(m.glyph,x,y)}else{ctx.fillRect(x,y,s,s)}if(m.shine>.992&&pulse>.7){ctx.globalAlpha=.38;ctx.fillRect(x-1.7*S,y,3.4*S,.6*S);ctx.fillRect(x,y-1.7*S,.6*S,3.4*S)}}
+// Resplandor del corazón cuando la flor está abierta.
+if(bloom>.08){const [x,y]=project(stemX(108)+sway*62,202,0);const glow=ctx.createRadialGradient(x,y,0,x,y,34*S);glow.addColorStop(0,`rgba(255,218,160,${bloom*.23})`);glow.addColorStop(.35,`rgba(255,72,153,${bloom*.13})`);glow.addColorStop(1,'rgba(255,0,100,0)');ctx.globalAlpha=1;ctx.fillStyle=glow;ctx.fillRect(x-40*S,y-40*S,80*S,80*S)}
+ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;requestAnimationFrame(draw)}requestAnimationFrame(draw);
+const pause=document.getElementById('pause');function updatePause(){pause.textContent=paused?'▶':'Ⅱ';pause.title=paused?'Reanudar animación':'Pausar animación';pause.setAttribute('aria-label',pause.title)}pause.addEventListener('click',()=>{paused=!paused;updatePause()});document.getElementById('replay').addEventListener('click',()=>{elapsed=0;paused=false;updatePause()});
+</script>
+</body>
+</html>
